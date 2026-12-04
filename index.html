@@ -274,7 +274,7 @@ async function tryKey(pass){ const k = await deriveKey(IDX, pass); await dec(k, 
 async function loadData(silent){
   setStore("Cargando datos…", "wr"); if (!silent) render();
   try { IDX = await getJ("data/index.json"); }
-  catch(e){ setStore("No se pudieron cargar los datos. Revisa tu conexión.", "wr"); render(); return; }
+  catch(e){ setStore(/ 404$/.test(e.message) ? "Todavía no hay datos publicados." : "No se pudieron cargar los datos. Revisa tu conexión.", "wr"); render(); return; }
   const pass = lsGet(LS_PASS);
   if (pass){
     try { KEY = await tryKey(pass); state.lock = null; await fetchAll(); return; }
