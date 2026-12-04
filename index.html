@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#FF441F">
+<meta name="robots" content="noindex, nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Mi cartera">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>Mi cartera · Dashboard semanal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#F7F6F4;--card:#FFFFFF;--ink:#1D1B19;--muted:#6E6A65;--line:#E8E5E1;--soft:#F1EFEC;
+  --acc:#FF441F;--acc-soft:#FFE9E3;--neg:#D7263D;--pos:#16835A;--warn:#B76E00;--hl:#FFF4EF;
+  --shadow:0 1px 2px rgba(0,0,0,.04),0 2px 8px rgba(0,0,0,.04);
+}
+[data-theme="dark"]{
+  --bg:#141312;--card:#1E1C1B;--ink:#F2EFEC;--muted:#A39E98;--line:#2F2C2A;--soft:#262423;
+  --acc:#FF6A4A;--acc-soft:#3A2019;--neg:#FF6B7D;--pos:#4CC38A;--warn:#F0A940;--hl:#2B1F1A;
+  --shadow:none;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:"DM Sans",system-ui,sans-serif;font-size:15px;-webkit-text-size-adjust:100%}
+body{padding:calc(env(safe-area-inset-top) + 12px) calc(env(safe-area-inset-right) + 14px) calc(env(safe-area-inset-bottom) + 40px) calc(env(safe-area-inset-left) + 14px)}
+.wrap{max-width:1100px;margin:0 auto}
+header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:12px}
+h1{font-size:26px;margin:0;letter-spacing:-.02em}
+h1 span{color:var(--acc)}
+.sub{color:var(--muted);font-size:14px;margin-top:2px}
+h2{font-size:17px;margin:0 0 10px;letter-spacing:-.01em}
+.btn{appearance:none;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:8px 12px;font:inherit;font-size:14px;cursor:pointer;white-space:nowrap}
+.btn:active{transform:scale(.98)}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
+.tools{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--card)}
+.seg button{border:0;background:transparent;color:var(--muted);padding:7px 11px;font:inherit;font-size:13px;cursor:pointer}
+.seg button.on{background:var(--acc);color:#fff;font-weight:700}
+.weeks{display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px;scrollbar-width:none;margin-bottom:6px}
+.weeks::-webkit-scrollbar{display:none}
+.chip{flex:0 0 auto;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:7px 12px;font:inherit;font-size:13px;cursor:pointer}
+.chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:700}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;box-shadow:var(--shadow);margin-bottom:14px}
+.summary{font-size:15px;line-height:1.5}
+.summary b{font-weight:700}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:10px;margin-bottom:14px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;box-shadow:var(--shadow);min-width:0}
+.kpi .lb{font-size:12px;color:var(--muted);font-weight:500}
+.kpi .v{font-size:22px;font-weight:700;letter-spacing:-.02em;margin:3px 0 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kpi .d{font-size:12px}
+.kpi svg{display:block;width:100%;height:28px;margin-top:6px}
+.neg{color:var(--neg)}.pos{color:var(--pos)}.mut{color:var(--muted)}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+select,input[type=search],input[type=number],input[type=password]{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:8px 10px}
+select{max-width:100%}
+input[type=search]{flex:1;min-width:140px}
+input[type=number]{width:90px}
+.cards4{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:12px 0}
+.mini{border:1px solid var(--line);border-radius:12px;padding:10px;background:var(--soft)}
+.mini .lb{font-size:12px;color:var(--muted)}
+.mini .v{font-size:20px;font-weight:700;margin:2px 0}
+.mini .d{font-size:12px;line-height:1.45}
+.tag{display:inline-block;font-size:11px;padding:1px 7px;border-radius:999px;background:var(--acc-soft);color:var(--acc);font-weight:700;vertical-align:middle;white-space:nowrap}
+.tw{overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:12px}
+table{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums}
+th,td{padding:8px 10px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--line)}
+th{font-size:12px;color:var(--muted);font-weight:500;background:var(--soft);position:sticky;top:0}
+th:first-child,td:first-child{text-align:left;position:sticky;left:0;background:var(--card);z-index:1}
+th:first-child{background:var(--soft);z-index:2}
+tr:last-child td{border-bottom:0}
+tr.hl td{background:var(--hl)}
+th.s{cursor:pointer;user-select:none}
+th.s .ic{opacity:.45;margin-left:3px}
+th.s.on{color:var(--ink);font-weight:700}
+th.s.on .ic{opacity:1;color:var(--acc)}
+a.bl{color:var(--acc);text-decoration:underline;text-underline-offset:2px;cursor:pointer;font-weight:500}
+.bar{display:inline-block;width:46px;height:6px;background:var(--soft);border-radius:4px;margin-right:6px;vertical-align:middle;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--pos)}
+.bar i.lo{background:var(--neg)}
+.note{font-size:12px;color:var(--muted);margin-top:8px;line-height:1.45}
+.alerts{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:12px}
+.al{border:1px solid var(--line);border-radius:12px;padding:10px}
+.al h3{font-size:14px;margin:0 0 6px;display:flex;justify-content:space-between}
+.al h3 .n{background:var(--soft);border-radius:999px;padding:0 8px;font-size:12px;line-height:20px}
+.al ul{margin:0;padding:0;list-style:none;font-size:13px}
+.al li{padding:4px 0;border-top:1px dashed var(--line);display:flex;justify-content:space-between;gap:8px}
+.al li:first-child{border-top:0}
+.empty{text-align:center;padding:40px 16px;color:var(--muted)}
+.drop{border:2px dashed var(--line);border-radius:14px;padding:20px;text-align:center;color:var(--muted);margin-bottom:14px}
+.store{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:6px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--muted)}
+.dot.ok{background:var(--pos)}.dot.wr{background:var(--warn)}
+.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 18px);transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 14px;border-radius:12px;font-size:14px;max-width:90vw;z-index:9;box-shadow:0 6px 20px rgba(0,0,0,.2)}
+.legend{font-size:12px;color:var(--muted);margin:6px 0 0}
+.mlist{display:flex;flex-direction:column;gap:8px}
+.mc{border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--card)}
+.mc.hl{background:var(--hl);border-color:var(--acc)}
+.mc-top{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:8px}
+.mc-top a{font-size:15px;font-weight:700}
+.mc-top .st{font-size:12px;color:var(--muted);white-space:nowrap}
+.mc-g{display:grid;grid-template-columns:repeat(3,1fr);gap:8px 10px;font-variant-numeric:tabular-nums}
+.mc-g .lb{font-size:11px;color:var(--muted)}
+.mc-g .v{font-size:15px;font-weight:700;white-space:nowrap}
+.mc-g .d{font-size:12px}
+.mc-g .bar{width:100%;margin:3px 0 0;display:block}
+.msort{display:flex;gap:8px;align-items:center;width:100%;font-size:13px}
+.msort select{flex:1}
+.mobile-only{display:none}
+.lock{max-width:380px;margin:12vh auto 0;text-align:center}
+.lock form{display:flex;flex-direction:column;gap:10px;margin-top:16px}
+.lock input{font-size:16px;padding:12px;text-align:center}
+.lock .btn{padding:12px;font-size:16px}
+@media (max-width:760px){
+  .desktop-only{display:none}
+  .mobile-only{display:flex}
+  .kpis{grid-template-columns:repeat(2,1fr)}
+  .kpis .kpi:first-child{grid-column:span 2}
+  .cards4{grid-template-columns:repeat(2,1fr)}
+  .alerts{grid-template-columns:1fr}
+  h1{font-size:23px}
+  header{flex-direction:column}
+  .tools{justify-content:flex-start}
+}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<script>
+"use strict";
+/* ---------- utilidades ---------- */
+function h(tag, attrs, ...kids){
+  const svg = ["svg","path","polyline","circle","line"].includes(tag);
+  const el = svg ? document.createElementNS("http://www.w3.org/2000/svg", tag) : document.createElement(tag);
+  if (attrs) for (const k in attrs){
+    const v = attrs[k];
+    if (v == null || v === false) continue;
+    if (k === "class") el.setAttribute("class", v);
+    else if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
+    else if (k === "value") el.value = v;
+    else el.setAttribute(k, v === true ? "" : v);
+  }
+  for (const c of kids.flat(9)){
+    if (c == null || c === false) continue;
+    el.appendChild(typeof c === "object" ? c : document.createTextNode(String(c)));
+  }
+  return el;
+}
+const nf0 = new Intl.NumberFormat("es-MX",{maximumFractionDigits:0});
+const nf1 = new Intl.NumberFormat("es-MX",{minimumFractionDigits:1,maximumFractionDigits:1});
+const fN = v => v == null || isNaN(v) ? "—" : nf0.format(v);
+const fM = v => v == null || isNaN(v) ? "—" : "$" + nf0.format(v);
+const fP = v => v == null || isNaN(v) ? "—" : nf1.format(v) + "%";
+const MESES = ["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"];
+const MESL = ["Enero","Febrero","Marzo","Abril","Mayo","Junio","Julio","Agosto","Septiembre","Octubre","Noviembre","Diciembre"];
+function fMes(s, largo){ const d = new Date(s + "T12:00:00"); if (isNaN(d)) return s; return largo ? MESL[d.getMonth()] + " " + d.getFullYear() : MESL[d.getMonth()].slice(0,3).toLowerCase() + " " + String(d.getFullYear()).slice(2); }
+const VOC = {
+  sem:{ant:"sem. ant.", antL:"la semana anterior", parC:"vs mismos días sem. pasada", parL:"los mismos días de la semana pasada", esta:"Esta semana tu cartera hizo ", curso:"En lo que va de la semana", p3:"prom. 3 sem.", p3c:"Prom. 3 sem.: al cerrar la semana", col:"Semana", antCard:"Semana anterior: ", parCard:"Mismos días sem. pasada: ", sinPrev:"Sin semana previa", vacio:"Sin semanas cargadas", vacioT:"Aún no hay semanas cargadas", nota:"Semana en curso: los cambios se comparan contra los mismos días de la semana pasada. Sesiones, impresiones y clicks vienen por semana y aún están incompletos.", caida:"Sin caídas fuertes (solo cuenta marcas con 30+ órdenes la semana anterior)."},
+  mes:{ant:"mes ant.", antL:"el mes anterior", parC:"vs mismos días mes pasado", parL:"los mismos días del mes pasado", esta:"Este mes tu cartera hizo ", curso:"En lo que va del mes", p3:"prom. 3 meses", p3c:"Prom. 3 meses: al cerrar el mes", col:"Mes", antCard:"Mes anterior: ", parCard:"Mismos días mes pasado: ", sinPrev:"Sin mes previo", vacio:"Sin meses cargados", vacioT:"Aún no hay meses cargados", nota:"Mes en curso: los cambios se comparan contra los mismos días del mes pasado. Sesiones, impresiones y clicks se suman por semana (semanas que empiezan en el mes), así que son aproximados.", caida:"Sin caídas fuertes (solo cuenta marcas con 100+ órdenes el mes anterior)."}
+};
+const V = () => VOC[state.mode] || VOC.sem;
+function fSem(s, largo){
+  if (state.mode === "mes") return fMes(s, largo);
+  const d = new Date(s + "T12:00:00");
+  if (isNaN(d)) return s;
+  const fin = new Date(d); fin.setDate(d.getDate() + 6);
+  if (!largo) return d.getDate() + " " + MESES[d.getMonth()];
+  return "Semana del " + d.getDate() + " " + MESES[d.getMonth()] + " al " + fin.getDate() + " " + MESES[fin.getMonth()] + " " + fin.getFullYear();
+}
+function fDia(s){ const d = new Date((s||"") + "T12:00:00"); if (isNaN(d)) return "día de ayer"; return ["dom","lun","mar","mié","jue","vie","sáb"][d.getDay()] + " " + d.getDate() + " " + MESES[d.getMonth()]; }
+const pct = (a,b) => (a == null || b == null || !b) ? null : (a - b) / b * 100;
+const pts = (a,b) => (a == null || b == null) ? null : a - b;
+function dEl(v, unit, invert){
+  if (v == null || isNaN(v)) return h("span",{class:"mut"},"—");
+  const bad = invert ? v > 0 : v < 0;
+  const s = (v > 0 ? "+" : v < 0 ? "−" : "") + nf1.format(Math.abs(v)) + (unit === "pts" ? " pts" : "%");
+  return h("span",{class: v === 0 ? "mut" : (bad ? "neg" : "pos")}, s);
+}
+const avg = a => { const x = a.filter(v => v != null && !isNaN(v)); return x.length ? x.reduce((s,v)=>s+v,0)/x.length : null; };
+const MC = "Marca completa";
+
+/* ---------- estado ---------- */
+const state = {
+  mode:"sem", weeks:{}, meta:{}, comp:{}, sel:null, ads:"b", brand:null, sort:{k:"gmv",d:-1}, q:"",
+  mdMax:null, avMin:80, store:{label:"Cargando…", kind:""}, theme:null, toast:null, lock:null, busy:false
+};
+let LAST = null;
+const lastLoad = () => { if (!LAST) return ""; const d = new Date(LAST); return isNaN(d) ? "" : d.getDate()+" "+MESES[d.getMonth()]+" "+String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0"); };
+let toastTimer = null;
+const SETS = {sem:{weeks:{},meta:{},comp:{}}, mes:{weeks:{},meta:{},comp:{}}}, SELS = {sem:null, mes:null};
+function parseDocs(arr){
+  const W = {}, M = {}, C = {};
+  (arr || []).forEach(x => {
+    if (!x || !Array.isArray(x.rows)) return;
+    const k = x.semana || x.id;
+    W[k] = x.rows.map(r => Object.assign({}, r, {burn: x.burn ? (x.burn[r.id] || 0) : (r.burn ?? null)}));
+    M[k] = {parcial: !!x.parcial, hasta: x.hasta || null};
+    if (x.parcial && Array.isArray(x.comp)) C[k] = x.comp.map(r => Object.assign({}, r, {burn: x.cburn ? (x.cburn[r.id] || 0) : (r.burn ?? null)}));
+    if (x.cargado && (!LAST || x.cargado > LAST)) LAST = x.cargado;
+  });
+  return {weeks:W, meta:M, comp:C};
+}
+function useSet(){ const S = SETS[state.mode]; state.weeks = S.weeks; state.meta = S.meta; state.comp = S.comp; fixSel(); }
+function setMode(m){ if (m === state.mode) return; SELS[state.mode] = state.sel; state.mode = m; state.sel = SELS[m]; useSet(); render(); try { location.hash = m === "mes" ? "mensual" : "semanal"; } catch(e){} }
+
+/* ---------- cálculos ---------- */
+const weekList = () => Object.keys(state.weeks).sort().reverse();
+const rowsOf = s => state.weeks[s] || [];
+function prevOf(s, n){ const w = weekList(); const i = w.indexOf(s); return i < 0 ? null : (w[i + (n||1)] || null); }
+const adsOf = r => r ? (state.ads === "b" ? r.adb : r.adn) : null;
+const mdp = r => r && r.gmv ? r.md / r.gmv * 100 : null;
+const bp = r => r && r.burn != null && r.gmv ? r.burn / r.gmv * 100 : null;
+function totals(s){ return totalsOf(rowsOf(s)); }
+function totalsOf(R){
+  if (!R || !R.length) return null;
+  let ord=0,gmv=0,md=0,ads=0,ses=0,avW=0,avT=0,sesNull=false,burn=0,hasBurn=false;
+  for (const r of R){
+    ord += r.ord||0; gmv += r.gmv||0; md += r.md||0;
+    if (r.burn != null){ burn += r.burn; hasBurn = true; }
+    if (r.alcance !== MC){ ads += adsOf(r)||0; if (r.ses == null) sesNull = true; else ses += r.ses; }
+    if (r.av != null && !isNaN(r.av)){ const t = r.tiendas||1; avW += r.av*t; avT += t; }
+  }
+  return {ord,gmv,md,burn: hasBurn ? burn : null,mdp: gmv ? md/gmv*100 : null, ads, ses: sesNull ? null : ses, av: avT ? avW/avT : null};
+}
+function rowFor(s, id){ return rowsOf(s).find(r => r.id === id) || null; }
+const isPar = s => !!(state.meta[s] && state.meta[s].parcial);
+function cmpRows(s){ if (isPar(s)) return state.comp[s] || null; const p = prevOf(s); return p ? rowsOf(p) : null; }
+function cmpRow(s, id){ const C = cmpRows(s); return C ? (C.find(r => r.id === id) || null) : null; }
+function cmpTotals(s){ const C = cmpRows(s); return C ? totalsOf(C) : null; }
+const closedList = () => weekList().filter(s => !isPar(s));
+function alertsFor(s){
+  const R = rowsOf(s), A = {sin:[],av:[],md:[],caida:[]};
+  for (const r of R){
+    if (!r.ord) A.sin.push({r, t:"0 órdenes"});
+    if (r.av != null && r.av < state.avMin && r.ord) A.av.push({r, t:fP(r.av)});
+    const m = mdp(r);
+    if (state.mdMax != null && m != null && m > state.mdMax) A.md.push({r, t:fP(m)});
+    const pr = cmpRow(s, r.id);
+    if (pr && pr.ord >= (state.mode === "mes" ? (isPar(s) ? 30 : 100) : (isPar(s) ? 10 : 30))){ const c = pct(r.ord, pr.ord); if (c != null && c <= -25) A.caida.push({r, t:nf1.format(c) + "%"}); }
+  }
+  A.av.sort((a,b)=>a.r.av-b.r.av); A.caida.sort((a,b)=>parseFloat(a.t)-parseFloat(b.t));
+  const ids = new Set(); for (const k in A) A[k].forEach(x => ids.add(x.r.id));
+  A.total = ids.size; return A;
+}
+
+/* ---------- datos (archivo cifrado publicado cada mañana) ---------- */
+const LS_AJ = "micartera.ajustes", LS_PASS = "micartera.clave";
+const lsGet = k => { try { return localStorage.getItem(k); } catch(e){ return null; } };
+const lsSet = (k,v) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch(e){} };
+function setStore(label, kind){ state.store = {label, kind}; }
+function toast(t){ state.toast = t; render(); clearTimeout(toastTimer); toastTimer = setTimeout(()=>{ state.toast = null; render(); }, 3500); }
+function b64(s){ return Uint8Array.from(atob(s), c => c.charCodeAt(0)); }
+/* data/index.json = {iter, salt, check, generado, semanas:[ids], meses:[ids]}; cada periodo en data/<col>/<id>.enc.json = {iv, ct} (AES-GCM, llave PBKDF2 de la clave) */
+async function deriveKey(IDX, pass){
+  const km = await crypto.subtle.importKey("raw", new TextEncoder().encode(pass), "PBKDF2", false, ["deriveKey"]);
+  return crypto.subtle.deriveKey({name:"PBKDF2", salt:b64(IDX.salt), iterations:IDX.iter||200000, hash:"SHA-256"}, km, {name:"AES-GCM", length:256}, false, ["decrypt"]);
+}
+async function dec(key, e){ const pt = await crypto.subtle.decrypt({name:"AES-GCM", iv:b64(e.iv)}, key, b64(e.ct)); return JSON.parse(new TextDecoder().decode(pt)); }
+const getJ = async p => { const r = await fetch(p + "?t=" + Date.now(), {cache:"no-store"}); if (!r.ok) throw new Error(p + " " + r.status); return r.json(); };
+let IDX = null, KEY = null;
+async function fetchAll(){
+  const col = async c => (await Promise.all((IDX[c]||[]).map(async id => { try { return Object.assign({id}, await dec(KEY, await getJ("data/" + c + "/" + id + ".enc.json"))); } catch(e){ return null; } }))).filter(Boolean);
+  const [semanas, meses] = await Promise.all([col("semanas"), col("meses")]);
+  SETS.sem = parseDocs(semanas); SETS.mes = parseDocs(meses);
+  if (IDX.generado) LAST = IDX.generado;
+  useSet(); setStore("Datos de Snowflake", "ok"); render();
+}
+async function tryKey(pass){ const k = await deriveKey(IDX, pass); await dec(k, IDX.check); return k; }
+async function loadData(silent){
+  setStore("Cargando datos…", "wr"); if (!silent) render();
+  try { IDX = await getJ("data/index.json"); }
+  catch(e){ setStore("No se pudieron cargar los datos. Revisa tu conexión.", "wr"); render(); return; }
+  const pass = lsGet(LS_PASS);
+  if (pass){
+    try { KEY = await tryKey(pass); state.lock = null; await fetchAll(); return; }
+    catch(e){ lsSet(LS_PASS, null); }
+  }
+  state.lock = {err:null}; render();
+}
+async function unlock(pass){
+  if (!IDX || !pass) return;
+  state.busy = true; render();
+  try { KEY = await tryKey(pass); lsSet(LS_PASS, pass); state.lock = null; state.busy = false; setStore("Cargando datos…","wr"); render(); await fetchAll(); }
+  catch(e){ state.busy = false; state.lock = {err:"Clave incorrecta"}; render(); }
+}
+function loadAjustes(){
+  try { const x = JSON.parse(lsGet(LS_AJ) || "null"); if (x){ state.mdMax = x.mdMax ?? null; state.avMin = x.avMin ?? 80; } } catch(e){}
+}
+function saveAjustes(){ lsSet(LS_AJ, JSON.stringify({mdMax:state.mdMax, avMin:state.avMin})); }
+
+/* ---------- selección ---------- */
+function fixSel(forceLatest){
+  const w = weekList();
+  if (!w.length){ state.sel = null; return; }
+  if (forceLatest || !state.sel || !state.weeks[state.sel]) state.sel = w[0];
+  const R = rowsOf(state.sel);
+  if (!state.brand || !R.some(r => r.id === state.brand)){
+    const top = R.slice().sort((a,b)=>b.gmv-a.gmv)[0]; state.brand = top ? top.id : null;
+  }
+}
+
+/* ---------- vistas ---------- */
+function spark(vals){
+  const v = vals.map(x => x == null || isNaN(x) ? null : x), ok = v.filter(x => x != null);
+  const svg = h("svg",{viewBox:"0 0 100 28",preserveAspectRatio:"none","aria-hidden":"true"});
+  if (ok.length < 2) return svg;
+  const mn = Math.min(...ok), mx = Math.max(...ok), sp = mx - mn || 1, n = v.length;
+  const P = []; v.forEach((y,i)=>{ if (y != null) P.push([i/(n-1)*98+1, 25 - (y-mn)/sp*22]); });
+  svg.appendChild(h("polyline",{points:P.map(p=>p[0].toFixed(1)+","+p[1].toFixed(1)).join(" "),fill:"none",stroke:"var(--acc)","stroke-width":"1.8","stroke-linejoin":"round","stroke-linecap":"round","vector-effect":"non-scaling-stroke"}));
+  const l = P[P.length-1]; svg.appendChild(h("circle",{cx:l[0],cy:l[1],r:"2.2",fill:"var(--acc)"}));
+  return svg;
+}
+function vHeader(){
+  const t = state.theme;
+  return h("header",null,
+    h("div",null, h("h1",null,"Mi ",h("span",null,"cartera")),
+      h("div",{class:"sub"}, state.sel ? (isPar(state.sel) ? fSem(state.sel,true) + " · en curso, datos hasta el " + fDia(state.meta[state.sel].hasta) : fSem(state.sel,true)) : V().vacio),
+      h("div",{class:"store",style:"margin-top:4px"}, h("i",{class:"dot "+state.store.kind}), state.store.label, lastLoad() ? " · actualizado " + lastLoad() : "")),
+    h("div",{class:"tools"},
+      h("div",{class:"seg",role:"group","aria-label":"Vista semanal o mensual"},
+        h("button",{class:state.mode==="sem"?"on":"",onclick:()=>setMode("sem")},"Semanal"),
+        h("button",{class:state.mode==="mes"?"on":"",onclick:()=>setMode("mes")},"Mensual")),
+      h("div",{class:"seg",role:"group","aria-label":"Ads bruto o neto"},
+        h("button",{class:state.ads==="b"?"on":"",onclick:()=>{state.ads="b";render();}},"Ads bruto"),
+        h("button",{class:state.ads==="n"?"on":"",onclick:()=>{state.ads="n";render();}},"Ads neto")),
+      h("button",{class:"btn","aria-label":"Volver a cargar datos",onclick:()=>loadData()},"↻ Actualizar"),
+      h("button",{class:"btn","aria-label":"Cambiar tema",onclick:()=>{ state.theme = (t==="dark"?"light":"dark"); lsSet("micartera.theme",state.theme); applyTheme(); render(); }}, t==="dark" ? "☀︎ Claro" : "☾ Oscuro"))
+  );
+}
+function vWeeks(){
+  return h("div",{class:"weeks",role:"tablist"}, weekList().map(s =>
+    h("button",{class:"chip"+(s===state.sel?" on":""),role:"tab","aria-selected":s===state.sel?"true":"false",onclick:()=>{state.sel=s;fixSel();render();}}, fSem(s), isPar(s) ? " · en curso" : "")));
+}
+function vSummary(T, P, A){
+  const dO = pct(T.ord, P && P.ord), dM = pts(T.mdp, P && P.mdp);
+  return h("div",{class:"card summary"},
+    isPar(state.sel) ? V().curso + " (hasta el " + fDia(state.meta[state.sel].hasta) + ") tu cartera lleva " : V().esta, h("b",null,fN(T.ord)," órdenes"),
+    P ? [" (", dEl(dO), " vs ", isPar(state.sel) ? V().parL : V().antL, ")"] : "",
+    ", con ", h("b",null,fM(T.gmv)," USD de GMV"), " y un markdown de ", h("b",null,fP(T.mdp)),
+    P ? [" (", dEl(dM,"pts",true), ")"] : "", ". Markdown total: ", h("b",null,fM(T.md)," USD"),
+    P ? [" (", dEl(pct(T.md,P.md),"%",true), ")"] : "",
+    T.burn != null ? ["; burn Rappi: ", h("b",null,fM(T.burn)," USD"), P && P.burn != null ? [" (", dEl(pct(T.burn,P.burn)), ")"] : ""] : "", ". ",
+    A.total ? [h("b",null, A.total + (A.total===1?" marca pide":" marcas piden")), " revisión."] : "Ninguna marca pide revisión."
+  );
+}
+function vKpis(){
+  const par = isPar(state.sel), w = closedList(), i = par ? 0 : w.indexOf(state.sel), hist = w.slice(i, i+12).reverse();
+  const TT = hist.map(totals), T = totals(state.sel), P = cmpTotals(state.sel);
+  const vsTxt = " " + (par ? V().parC : "vs " + V().ant);
+  const k = (lb, v, d, key) => h("div",{class:"kpi"}, h("div",{class:"lb"},lb), h("div",{class:"v"},v), h("div",{class:"d"}, P ? [d, h("span",{class:"mut"},vsTxt)] : h("span",{class:"mut"},V().sinPrev)), spark(TT.map(t=>t&&t[key])));
+  return h("div",{class:"kpis"},
+    k("Órdenes", fN(T.ord), dEl(pct(T.ord,P&&P.ord)), "ord"),
+    k("GMV (USD)", fM(T.gmv), dEl(pct(T.gmv,P&&P.gmv)), "gmv"),
+    k("Markdown (% del GMV)", fP(T.mdp), dEl(pts(T.mdp,P&&P.mdp),"pts",true), "mdp"),
+    k("Markdown total (USD)", fM(T.md), dEl(pct(T.md,P&&P.md),"%",true), "md"),
+    k("Burn Rappi (USD)", fM(T.burn), dEl(pct(T.burn,P&&P.burn)), "burn"),
+    k("Ads " + (state.ads==="b"?"bruto":"neto") + " (MXN)", fM(T.ads), dEl(pct(T.ads,P&&P.ads)), "ads"),
+    k("Availability", fP(T.av), dEl(pts(T.av,P&&P.av),"pts"), "av"));
+}
+function vDetail(){
+  const R = rowsOf(state.sel).slice().sort((a,b)=>a.marca.localeCompare(b.marca,"es"));
+  const id = state.brand, r = rowFor(state.sel, id); if (!r) return null;
+  const par = isPar(state.sel), pr = cmpRow(state.sel, id);
+  const prev3 = par ? [] : [1,2,3].map(n => prevOf(state.sel,n)).filter(Boolean).map(s => rowFor(s,id)).filter(Boolean);
+  const vsTxt = " " + (par ? V().parC : "vs " + V().ant);
+  const mc = r.alcance === MC;
+  const card = (lb, v, d1, d3, tag, prevTxt) => h("div",{class:"mini"}, h("div",{class:"lb"},lb," ",tag||""), h("div",{class:"v"},v),
+    h("div",{class:"d"}, d1, h("span",{class:"mut"},vsTxt)), prevTxt ? h("div",{class:"d mut"}, prevTxt) : null, par ? h("div",{class:"d mut"},V().p3c) : h("div",{class:"d"}, d3, h("span",{class:"mut"}," vs " + V().p3)));
+  const w = weekList();
+  const hist = w.map(s => ({s, r:rowFor(s,id), p: cmpRow(s,id)})).filter(x => x.r);
+  const tagMC = mc ? h("span",{class:"tag"},"marca completa") : null;
+  return h("section",{class:"card",id:"detalle"},
+    h("h2",null,"Detalle por marca"),
+    h("div",{class:"row"},
+      h("select",{"aria-label":"Marca",onchange:e=>{state.brand=e.target.value;render();}},
+        R.map(x => { const o = h("option",{value:x.id}, x.marca); if (x.id === id) o.selected = true; return o; })),
+      h("span",{class:"mut",style:"font-size:13px"}, r.tiendas + (r.tiendas===1?" tienda tuya":" tiendas tuyas") + (mc ? " de " + r.cartera : "")), tagMC),
+    h("div",{class:"cards4"},
+      card("Órdenes", fN(r.ord), dEl(pct(r.ord,pr&&pr.ord)), dEl(pct(r.ord, avg(prev3.map(x=>x.ord))))),
+      card("Markdown %", fP(mdp(r)), dEl(pts(mdp(r),mdp(pr)),"pts",true), dEl(pts(mdp(r), avg(prev3.map(mdp))),"pts",true), null, (par ? V().parCard : V().antCard) + fP(mdp(pr))),
+      card("Burn Rappi %", fP(bp(r)), dEl(pts(bp(r),bp(pr)),"pts"), dEl(pts(bp(r), avg(prev3.map(bp))),"pts"), null, (par ? V().parCard : V().antCard) + fP(bp(pr))),
+      card("Markdown total (USD)", fM(r.md), dEl(pct(r.md,pr&&pr.md),"%",true), dEl(pct(r.md, avg(prev3.map(x=>x.md))),"%",true), null, (par ? V().parCard : V().antCard) + fM(pr&&pr.md)),
+      card("Burn Rappi (USD)", fM(r.burn), dEl(pct(r.burn,pr&&pr.burn)), dEl(pct(r.burn, avg(prev3.map(x=>x.burn)))), null, (par ? V().parCard : V().antCard) + fM(pr ? pr.burn : null)),
+      card("Availability", fP(r.av), dEl(pts(r.av,pr&&pr.av),"pts"), dEl(pts(r.av, avg(prev3.map(x=>x.av))),"pts")),
+      card("Sesiones", fN(r.ses), dEl(pct(r.ses,pr&&pr.ses)), dEl(pct(r.ses, avg(prev3.map(x=>x.ses)))), tagMC)),
+    h("div",{class:"tw"}, h("table",null,
+      h("thead",null,h("tr",null,[V().col,"Órdenes","Δ","GMV (USD)","Markdown","Δ pts","MD total (USD)","Δ","Burn Rappi (USD)","Burn %","Δ pts","Ads (MXN)","Availability","Δ pts","Sesiones","Δ","Impresiones","Clicks","CTR","Órd./sesión"].map(t=>h("th",null,t)))),
+      h("tbody",null, hist.map(({s,r:x,p}) => h("tr",{class:s===state.sel?"hl":""},
+        h("td",null,fSem(s), isPar(s) ? " (en curso)" : ""), h("td",null,fN(x.ord)), h("td",null,dEl(pct(x.ord,p&&p.ord))), h("td",null,fM(x.gmv)),
+        h("td",null,fP(mdp(x))), h("td",null,dEl(pts(mdp(x),mdp(p)),"pts",true)),
+        h("td",null,fM(x.md)), h("td",null,dEl(pct(x.md,p&&p.md),"%",true)),
+        h("td",null,fM(x.burn)), h("td",null,fP(bp(x))), h("td",null,dEl(pts(bp(x),bp(p)),"pts")),
+        h("td",null,fM(adsOf(x)), mc ? [" ", h("span",{class:"tag"},"marca")] : ""),
+        h("td",null,fP(x.av)), h("td",null,dEl(pts(x.av,p&&p.av),"pts")),
+        h("td",null,fN(x.ses)), h("td",null,dEl(pct(x.ses,p&&p.ses))), h("td",null,fN(x.imp)), h("td",null,fN(x.clk)),
+        h("td",null, x.imp ? fP(x.clk/x.imp*100) : "—"),
+        h("td",null, mc || !x.ses ? "—" : nf1.format(x.ord/x.ses*100) + "%")))))),
+    par ? h("div",{class:"note"},V().nota) : null,
+    mc ? h("div",{class:"note"},"En esta marca llevas solo " + r.tiendas + " de " + r.cartera + " tiendas. Ads, sesiones, impresiones y clicks son de la marca completa, por eso no se calculan órdenes por sesión y no se suman a tus totales.") : null
+  );
+}
+function vAlerts(A){
+  const goto = id => { state.brand = id; render(); const d = document.getElementById("detalle"); if (d && d.scrollIntoView) d.scrollIntoView({behavior:"smooth",block:"start"}); };
+  const grp = (t, L, empty) => h("div",{class:"al"}, h("h3",null,t,h("span",{class:"n"},L.length)),
+    L.length ? h("ul",null, L.slice(0,12).map(x => h("li",null, h("a",{class:"bl",onclick:()=>goto(x.r.id)},x.r.marca), h("span",null,x.t))),
+      L.length > 12 ? h("li",{class:"mut"},"y " + (L.length-12) + " más") : null) : h("div",{class:"mut",style:"font-size:13px"},empty));
+  return h("section",{class:"card"},
+    h("h2",null,"Para revisar"),
+    h("div",{class:"row",style:"font-size:13px"},
+      h("label",null,"Markdown máximo ", h("input",{type:"number",min:"0",max:"100",step:"0.5",placeholder:"sin definir",value:state.mdMax ?? "",
+        onchange:e=>{ const v = e.target.value.trim(); state.mdMax = v === "" ? null : parseFloat(v); saveAjustes(); render(); }}), " %"),
+      h("label",null,"Availability mínima ", h("input",{type:"number",min:"0",max:"100",step:"1",value:state.avMin,
+        onchange:e=>{ const v = parseFloat(e.target.value); state.avMin = isNaN(v) ? 80 : v; saveAjustes(); render(); }}), " %")),
+    h("div",{class:"alerts"},
+      grp("Sin órdenes", A.sin, "Todas tus marcas vendieron."),
+      grp("Availability bajo " + state.avMin + "%", A.av, "Ninguna marca bajo el mínimo."),
+      grp("Markdown sobre " + (state.mdMax == null ? "el máximo" : state.mdMax + "%"), A.md, state.mdMax == null ? "Define un máximo para activar esta alerta." : "Ninguna marca arriba del máximo."),
+      grp("Órdenes en caída (−25% o más)", A.caida, V().caida)));
+}
+const COLS = [
+  {k:"marca",t:"Marca",s:"txt"},{k:"tiendas",t:"Tiendas"},{k:"ord",t:"Órdenes"},{k:"dOrd",t:"Δ"},
+  {k:"gmv",t:"GMV (USD)"},{k:"mdpPrev",t:"MD % sem. ant."},{k:"mdp",t:"MD % actual"},{k:"dMd",t:"Δ pts"},{k:"bpPrev",t:"Burn Rappi % sem. ant."},{k:"bp",t:"Burn Rappi % actual"},{k:"dBp",t:"Δ pts"},{k:"ads",t:"Ads (MXN)"},
+  {k:"av",t:"Availability"},{k:"dAv",t:"Δ pts"},{k:"ses",t:"Sesiones"},{k:"dSes",t:"Δ"}
+];
+const MSORT = [["gmv","GMV"],["ord","Órdenes"],["dOrd","Cambio en órdenes"],["mdp","MD % actual"],["mdpPrev","MD % sem. ant."],["dMd","Cambio MD (pts)"],["bp","Burn Rappi % actual"],["bpPrev","Burn Rappi % sem. ant."],["dBp","Cambio burn (pts)"],["ads","Ads"],["av","Availability"],["ses","Sesiones"],["tiendas","Tiendas"],["marca","Nombre"]];
+function vTable(){
+  const q = state.q.trim().toLowerCase();
+  let L = rowsOf(state.sel).map(r => { const pr = cmpRow(state.sel, r.id); return {r, marca:r.marca, tiendas:r.tiendas, ord:r.ord, dOrd:pct(r.ord,pr&&pr.ord), gmv:r.gmv, mdp:mdp(r), dMd:pts(mdp(r),mdp(pr)), mdpPrev:mdp(pr), bp:bp(r), bpPrev:bp(pr), dBp:pts(bp(r),bp(pr)), md:r.md, burn:r.burn, ads:adsOf(r), av:r.av, dAv:pts(r.av,pr&&pr.av), ses:r.ses, dSes:pct(r.ses,pr&&pr.ses)}; });
+  if (q) L = L.filter(x => x.marca.toLowerCase().includes(q));
+  const {k,d} = state.sort;
+  L.sort((a,b) => { const A = a[k], B = b[k];
+    if (A == null && B == null) return 0; if (A == null) return 1; if (B == null) return -1;
+    return (typeof A === "string" ? A.localeCompare(B,"es") : A - B) * d; });
+  const sortBy = key => { if (state.sort.k === key) state.sort.d *= -1; else state.sort = {k:key, d: key === "marca" ? 1 : -1}; render(); };
+  const ic = c => state.sort.k !== c.k ? "↕" : (state.sort.d < 0 ? "↓" : "↑");
+  const goto = id => { state.brand = id; render(); const dd = document.getElementById("detalle"); if (dd && dd.scrollIntoView) dd.scrollIntoView({behavior:"smooth",block:"start"}); };
+  return h("section",{class:"card"},
+    h("h2",null,"Por marca"),
+    h("div",{class:"row",style:"margin-bottom:10px"},
+      h("input",{type:"search",placeholder:"Buscar marca…",value:state.q,"aria-label":"Buscar marca",oninput:e=>{state.q=e.target.value;render();const i=document.querySelector("input[type=search]");if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length);}}}),
+      h("div",{class:"seg"},
+        h("button",{class:state.ads==="b"?"on":"",onclick:()=>{state.ads="b";render();}},"Ads bruto"),
+        h("button",{class:state.ads==="n"?"on":"",onclick:()=>{state.ads="n";render();}},"Ads neto"))),
+    h("div",{class:"msort mobile-only",style:"margin-bottom:10px"},
+      h("label",{for:"msort"},"Ordenar por"),
+      h("select",{id:"msort","aria-label":"Ordenar marcas por",onchange:e=>{ const key = e.target.value; state.sort = {k:key, d: key === "marca" ? 1 : -1}; render(); }},
+        MSORT.map(([key,t]) => { const o = h("option",{value:key}, t.replace("sem. ant.", V().ant)); if (key === state.sort.k) o.selected = true; return o; })),
+      h("button",{class:"btn","aria-label":"Invertir orden",onclick:()=>{ state.sort.d *= -1; render(); }}, state.sort.d < 0 ? "↓" : "↑")),
+    h("div",{class:"mlist mobile-only"}, L.map(x => { const mc = x.r.alcance === MC;
+      const m = (lb, v, d) => h("div",null, h("div",{class:"lb"},lb), h("div",{class:"v"},v), d ? h("div",{class:"d"},d) : null);
+      return h("div",{class:"mc"+(x.r.id===state.brand?" hl":"")},
+        h("div",{class:"mc-top"},
+          h("a",{class:"bl",onclick:()=>goto(x.r.id)}, x.marca),
+          h("span",{class:"st"}, (mc ? x.tiendas + "/" + x.r.cartera : x.tiendas) + (x.tiendas===1?" tienda":" tiendas"))),
+        h("div",{class:"mc-g"},
+          m("Órdenes", fN(x.ord), dEl(x.dOrd)),
+          m("GMV (USD)", fM(x.gmv)),
+          m("MD %", fP(x.mdp), [dEl(x.dMd,"pts",true), h("span",{class:"mut"}," · antes " + fP(x.mdpPrev))]),
+          m("Burn Rappi %", fP(x.bp), [dEl(x.dBp,"pts"), h("span",{class:"mut"}," · antes " + fP(x.bpPrev))]),
+          m("Ads (MXN)" + (mc ? " · marca" : ""), fM(x.ads)),
+          m("Availability", fP(x.av), [x.av == null ? null : h("span",{class:"bar"},h("i",{class:x.av<state.avMin?"lo":"",style:"width:"+Math.max(0,Math.min(100,x.av))+"%"})), dEl(x.dAv,"pts")]),
+          m("Sesiones" + (mc ? " · marca" : ""), fN(x.ses), dEl(x.dSes)))); })),
+    h("div",{class:"tw desktop-only"}, h("table",{id:"tabla"},
+      h("thead",null,h("tr",null, COLS.map(c => h("th",{class:"s"+(state.sort.k===c.k?" on":""),"data-k":c.k,onclick:()=>sortBy(c.k)}, c.t.replace("sem. ant.", V().ant), h("span",{class:"ic"},ic(c)))))),
+      h("tbody",null, L.map(x => { const mc = x.r.alcance === MC; return h("tr",{class:x.r.id===state.brand?"hl":""},
+        h("td",null, h("a",{class:"bl",onclick:()=>goto(x.r.id)}, x.marca)),
+        h("td",null, mc ? x.tiendas + "/" + x.r.cartera : x.tiendas),
+        h("td",null,fN(x.ord)), h("td",null,dEl(x.dOrd)), h("td",null,fM(x.gmv)),
+        h("td",{class:"mut"},fP(x.mdpPrev)), h("td",null,fP(x.mdp)), h("td",null,dEl(x.dMd,"pts",true)),
+        h("td",{class:"mut"},fP(x.bpPrev)), h("td",null,fP(x.bp)), h("td",null,dEl(x.dBp,"pts")),
+        h("td",null,fM(x.ads), mc ? [" ",h("span",{class:"tag"},"marca completa")] : ""),
+        h("td",null, x.av == null ? "—" : [h("span",{class:"bar"},h("i",{class:x.av<state.avMin?"lo":"",style:"width:"+Math.max(0,Math.min(100,x.av))+"%"})), fP(x.av)]),
+        h("td",null,dEl(x.dAv,"pts")), h("td",null,fN(x.ses), mc ? [" ",h("span",{class:"tag"},"marca")] : ""), h("td",null,dEl(x.dSes))); })))),
+    h("p",{class:"legend desktop-only"}, "Δ = cambio vs " + (isPar(state.sel) ? V().parL : V().antL) + ". ", "Toca un encabezado para ordenar de mayor a menor; tócalo otra vez para invertir. ↕ sin ordenar · ↓ mayor a menor · ↑ menor a mayor. Toca una marca para ver su detalle arriba."),
+    h("p",{class:"note"},"Ads y tráfico vienen a nivel marca. En marcas donde no llevas todas las tiendas (\"marca completa\") se muestran en su fila pero no se suman a tus totales. Availability del total es promedio ponderado por tiendas. Markdown total = todo el descuento (aliado + Rappi, USD); burn Rappi = la parte que paga Rappi (CRM spend, USD); la parte del aliado es la diferencia. Solo de tus tiendas. MD % y Burn % son sobre el GMV de la marca."));
+}
+function vLock(){
+  let inp;
+  return h("div",{class:"lock card"},
+    h("h1",null,"Mi ",h("span",null,"cartera")),
+    h("div",{class:"sub",style:"margin-top:6px"},"Escribe tu clave para ver el dashboard. Solo se pide una vez en este dispositivo."),
+    h("form",{onsubmit:e=>{ e.preventDefault(); unlock(inp.value); }},
+      (inp = h("input",{type:"password",autocomplete:"current-password",placeholder:"Clave","aria-label":"Clave",autofocus:true})),
+      h("button",{class:"btn pri",type:"submit",disabled:state.busy},state.busy ? "Abriendo…" : "Entrar"),
+      state.lock && state.lock.err ? h("div",{class:"neg",style:"font-size:14px"},state.lock.err) : null));
+}
+function vEmpty(){
+  return h("div",{class:"drop"},
+    h("div",{style:"font-size:16px;font-weight:700;color:var(--ink);margin-bottom:6px"}, state.store.kind === "ok" ? V().vacioT : state.store.label),
+    h("div",null,"Los datos llegan solos desde Snowflake cada mañana."));
+}
+function render(){
+  const app = document.getElementById("app");
+  if (state.lock){ app.replaceChildren(vLock()); const i = app.querySelector("input"); if (i && !state.busy) i.focus(); return; }
+  const y = window.scrollY;
+  const kids = [vHeader()];
+  if (!state.sel) kids.push(vEmpty());
+  else {
+    const T = totals(state.sel), P = cmpTotals(state.sel), A = alertsFor(state.sel);
+    kids.push(vWeeks(), vSummary(T,P,A), vKpis(), vDetail(), vAlerts(A), vTable());
+  }
+  if (state.toast) kids.push(h("div",{class:"toast",role:"status"},state.toast));
+  app.replaceChildren(...kids.filter(Boolean));
+  if (window.scrollTo) try { window.scrollTo(0, y); } catch(e){}
+}
+function applyTheme(){
+  let t = state.theme || lsGet("micartera.theme");
+  if (!t) t = (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) ? "dark" : "light";
+  state.theme = t; document.documentElement.setAttribute("data-theme", t);
+}
+
+/* ---------- arranque ---------- */
+try { if (location.hash === "#mensual") state.mode = "mes"; } catch(e){}
+window.addEventListener("hashchange", () => { try { setMode(location.hash === "#mensual" ? "mes" : "sem"); } catch(e){} });
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && !state.lock && IDX) loadData(true); });
+loadAjustes(); applyTheme(); render(); loadData();
+</script>
+</body>
+</html>
