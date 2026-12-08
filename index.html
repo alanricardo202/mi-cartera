@@ -109,8 +109,9 @@ a.bl{color:var(--acc);text-decoration:underline;text-underline-offset:2px;cursor
 .mc-g .v{font-size:15px;font-weight:700;white-space:nowrap}
 .mc-g .d{font-size:12px}
 .mc-g .bar{width:100%;margin:3px 0 0;display:block}
-.msort{display:flex;gap:8px;align-items:center;width:100%;font-size:13px}
-.msort select{flex:1}
+.msort{display:flex;gap:8px;align-items:center;width:100%;font-size:13px;flex-wrap:wrap}
+.msort .seg button{white-space:nowrap}
+.msort select{flex:1;min-width:160px}
 .mobile-only{display:none}
 .lock{max-width:380px;margin:12vh auto 0;text-align:center}
 .lock form{display:flex;flex-direction:column;gap:10px;margin-top:16px}
@@ -427,7 +428,7 @@ const COLS = [
   {k:"gmv",t:"GMV (USD)"},{k:"mdpPrev",t:"MD % sem. ant."},{k:"mdp",t:"MD % actual"},{k:"dMd",t:"Δ pts"},{k:"bpPrev",t:"Burn Rappi % sem. ant."},{k:"bp",t:"Burn Rappi % actual"},{k:"dBp",t:"Δ pts"},{k:"ads",t:"Ads (MXN)"},
   {k:"av",t:"Availability"},{k:"dAv",t:"Δ pts"},{k:"ses",t:"Sesiones"},{k:"dSes",t:"Δ"}
 ];
-const MSORT = [["gmv","GMV"],["ord","Órdenes"],["dOrd","Cambio en órdenes"],["mdp","MD % actual"],["mdpPrev","MD % sem. ant."],["dMd","Cambio MD (pts)"],["bp","Burn Rappi % actual"],["bpPrev","Burn Rappi % sem. ant."],["dBp","Cambio burn (pts)"],["ads","Ads"],["av","Availability"],["ses","Sesiones"],["tiendas","Tiendas"],["marca","Nombre"]];
+const MSORT = [["gmv","GMV"],["ord","Órdenes"],["dOrd","Cambio en órdenes"],["mdp","MD % actual"],["mdpPrev","MD % sem. ant."],["dMd","Cambio MD (pts)"],["bp","Burn Rappi % actual"],["bpPrev","Burn Rappi % sem. ant."],["dBp","Cambio burn (pts)"],["md","Markdown total (USD)"],["burn","Burn Rappi (USD)"],["ads","Ads"],["av","Availability"],["dAv","Cambio availability (pts)"],["ses","Sesiones"],["dSes","Cambio en sesiones"],["tiendas","Tiendas"],["marca","Nombre"]];
 function vTable(){
   const q = state.q.trim().toLowerCase();
   let L = rowsOf(state.sel).map(r => { const pr = cmpRow(state.sel, r.id); return {r, marca:r.marca, tiendas:r.tiendas, ord:r.ord, dOrd:pct(r.ord,pr&&pr.ord), gmv:r.gmv, mdp:mdp(r), dMd:pts(mdp(r),mdp(pr)), mdpPrev:mdp(pr), bp:bp(r), bpPrev:bp(pr), dBp:pts(bp(r),bp(pr)), md:r.md, burn:r.burn, ads:adsOf(r), av:r.av, dAv:pts(r.av,pr&&pr.av), ses:r.ses, dSes:pct(r.ses,pr&&pr.ses)}; });
@@ -446,11 +447,13 @@ function vTable(){
       h("div",{class:"seg"},
         h("button",{class:state.ads==="b"?"on":"",onclick:()=>{state.ads="b";render();}},"Ads bruto"),
         h("button",{class:state.ads==="n"?"on":"",onclick:()=>{state.ads="n";render();}},"Ads neto"))),
-    h("div",{class:"msort mobile-only",style:"margin-bottom:10px"},
+    h("div",{class:"msort",style:"margin-bottom:10px"},
       h("label",{for:"msort"},"Ordenar por"),
       h("select",{id:"msort","aria-label":"Ordenar marcas por",onchange:e=>{ const key = e.target.value; state.sort = {k:key, d: key === "marca" ? 1 : -1}; render(); }},
         MSORT.map(([key,t]) => { const o = h("option",{value:key}, t.replace("sem. ant.", V().ant)); if (key === state.sort.k) o.selected = true; return o; })),
-      h("button",{class:"btn","aria-label":"Invertir orden",onclick:()=>{ state.sort.d *= -1; render(); }}, state.sort.d < 0 ? "↓" : "↑")),
+      h("div",{class:"seg",role:"group","aria-label":"Dirección del orden"},
+        h("button",{class:state.sort.d<0?"on":"",onclick:()=>{ state.sort.d = -1; render(); }}, state.sort.k === "marca" ? "Z → A" : "Mayor → menor"),
+        h("button",{class:state.sort.d>0?"on":"",onclick:()=>{ state.sort.d = 1; render(); }}, state.sort.k === "marca" ? "A → Z" : "Menor → mayor"))),
     h("div",{class:"mlist mobile-only"}, L.map(x => { const mc = x.r.alcance === MC;
       const m = (lb, v, d) => h("div",null, h("div",{class:"lb"},lb), h("div",{class:"v"},v), d ? h("div",{class:"d"},d) : null);
       return h("div",{class:"mc"+(x.r.id===state.brand?" hl":"")},
