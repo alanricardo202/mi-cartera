@@ -381,6 +381,20 @@ function vDetail(){
   const w = weekList();
   const hist = w.map(s => ({s, r:rowFor(s,id), p: cmpRow(s,id)})).filter(x => x.r);
   const tagMC = mc ? h("span",{class:"tag"},"marca completa") : null;
+  const DIAS = ["Lun","Mar","Mié","Jue","Vie","Sáb","Dom"];
+  const dia = (s0, i) => { const d = new Date(s0 + "T12:00:00"); d.setDate(d.getDate() + i); return d.getDate() + " " + MESES[d.getMonth()]; };
+  const prevSem = state.mode === "sem" ? (par ? (()=>{ const d = new Date(state.sel + "T12:00:00"); d.setDate(d.getDate()-7); return d.toISOString().slice(0,10); })() : prevOf(state.sel)) : null;
+  const odA = r.od, odB = pr && pr.od;
+  const vDias = (state.mode !== "sem" || !odA) ? null : h("div",{style:"margin:12px 0"},
+    h("h3",{style:"font-size:15px;margin:0 0 6px"},"Órdenes por día"),
+    h("div",{class:"tw"}, h("table",null,
+      h("thead",null,h("tr",null,["Día","Esta semana","Semana pasada","Δ órd.","Δ %"].map(t=>h("th",null,t)))),
+      h("tbody",null,
+        odA.map((v,i) => { const b = odB ? odB[i] : null; return h("tr",null,
+          h("td",null,DIAS[i]," ",h("span",{class:"mut"},dia(state.sel,i))), h("td",null,fN(v)),
+          h("td",{class:"mut"},b == null ? "—" : [fN(b), " ", h("span",{style:"font-size:11px"},prevSem ? "(" + dia(prevSem,i) + ")" : "")]),
+          h("td",null,b == null ? "—" : fD(v-b)), h("td",null,dEl(pct(v,b)))); }),
+        h("tr",{class:"hl"}, h("td",null,h("b",null,par ? "Total a la fecha" : "Total semana")), h("td",null,h("b",null,fN(r.ord))), h("td",null,h("b",null,fN(pr ? pr.ord : null))), h("td",null,h("b",null,pr ? fD(r.ord-pr.ord) : "—")), h("td",null,dEl(pct(r.ord,pr&&pr.ord))))))));
   return h("section",{class:"card",id:"detalle"},
     h("h2",null,"Detalle por marca"),
     h("div",{class:"row"},
@@ -389,13 +403,14 @@ function vDetail(){
       h("span",{class:"mut",style:"font-size:13px"}, r.tiendas + (r.tiendas===1?" tienda tuya":" tiendas tuyas") + (mc ? " de " + r.cartera : "")), tagMC),
     h("div",{class:"cards4"},
       card("Órdenes", fN(r.ord), dEl(pct(r.ord,pr&&pr.ord)), dEl(pct(r.ord, avg(prev3.map(x=>x.ord)))), null, (par ? V().parCard : V().antCard) + fN(pr ? pr.ord : null)),
+      card("Tráfico (sesiones)", par ? "—" : fN(r.ses), par ? h("span",{class:"mut"},"al cerrar") : dEl(pct(r.ses,pr&&pr.ses)), dEl(pct(r.ses, avg(prev3.map(x=>x.ses)))), tagMC, par ? null : V().antCard + fN(pr ? pr.ses : null)),
+      card("Conversión", par ? "—" : fP(cv(r)), par ? h("span",{class:"mut"},"al cerrar") : dEl(pts(cv(r),cv(pr)),"pts"), dEl(pts(cv(r), avg(prev3.map(cv))),"pts"), null, par ? null : V().antCard + fP(cv(pr))),
       card("Markdown %", fP(mdp(r)), dEl(pts(mdp(r),mdp(pr)),"pts",true), dEl(pts(mdp(r), avg(prev3.map(mdp))),"pts",true), null, (par ? V().parCard : V().antCard) + fP(mdp(pr))),
       card("Burn Rappi %", fP(bp(r)), dEl(pts(bp(r),bp(pr)),"pts"), dEl(pts(bp(r), avg(prev3.map(bp))),"pts"), null, (par ? V().parCard : V().antCard) + fP(bp(pr))),
       card("Markdown total (USD)", fM(r.md), dEl(pct(r.md,pr&&pr.md),"%",true), dEl(pct(r.md, avg(prev3.map(x=>x.md))),"%",true), null, (par ? V().parCard : V().antCard) + fM(pr&&pr.md)),
       card("Burn Rappi (USD)", fM(r.burn), dEl(pct(r.burn,pr&&pr.burn)), dEl(pct(r.burn, avg(prev3.map(x=>x.burn)))), null, (par ? V().parCard : V().antCard) + fM(pr ? pr.burn : null)),
-      card("Availability", fP(r.av), dEl(pts(r.av,pr&&pr.av),"pts"), dEl(pts(r.av, avg(prev3.map(x=>x.av))),"pts")),
-      card("Sesiones", fN(r.ses), dEl(pct(r.ses,pr&&pr.ses)), dEl(pct(r.ses, avg(prev3.map(x=>x.ses)))), tagMC, (par ? V().parCard : V().antCard) + fN(pr ? pr.ses : null)),
-      card("Conversión", par ? "—" : fP(cv(r)), par ? h("span",{class:"mut"},"al cerrar") : dEl(pts(cv(r),cv(pr)),"pts"), dEl(pts(cv(r), avg(prev3.map(cv))),"pts"), null, par ? null : V().antCard + fP(cv(pr)))),
+      card("Availability", fP(r.av), dEl(pts(r.av,pr&&pr.av),"pts"), dEl(pts(r.av, avg(prev3.map(x=>x.av))),"pts"))),
+    vDias,
     h("div",{class:"tw"}, h("table",null,
       h("thead",null,h("tr",null,[V().col,"Órdenes","Δ","GMV (USD)","Markdown","Δ pts","MD total (USD)","Δ","Burn Rappi (USD)","Burn %","Δ pts","Ads (MXN)","Availability","Δ pts","Sesiones","Δ","Impresiones","Clicks","CTR","Órd./sesión"].map(t=>h("th",null,t)))),
       h("tbody",null, hist.map(({s,r:x,p}) => h("tr",{class:s===state.sel?"hl":""},
