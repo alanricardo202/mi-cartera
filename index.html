@@ -216,17 +216,19 @@ function prevOf(s, n){ const w = weekList(); const i = w.indexOf(s); return i < 
 const adsOf = r => r ? (state.ads === "b" ? r.adb : r.adn) : null;
 const mdp = r => r && r.gmv ? r.md / r.gmv * 100 : null;
 const bp = r => r && r.burn != null && r.gmv ? r.burn / r.gmv * 100 : null;
+const cv = r => r && r.alcance !== MC && r.ses ? r.ord / r.ses * 100 : null;
+const fD = v => v == null || isNaN(v) ? "—" : (v > 0 ? "+" : v < 0 ? "−" : "") + nf0.format(Math.abs(v));
 function totals(s){ return totalsOf(rowsOf(s)); }
 function totalsOf(R){
   if (!R || !R.length) return null;
-  let ord=0,gmv=0,md=0,ads=0,ses=0,avW=0,avT=0,sesNull=false,burn=0,hasBurn=false;
+  let ord=0,gmv=0,md=0,ads=0,ses=0,avW=0,avT=0,sesNull=false,burn=0,hasBurn=false,ordT=0;
   for (const r of R){
     ord += r.ord||0; gmv += r.gmv||0; md += r.md||0;
     if (r.burn != null){ burn += r.burn; hasBurn = true; }
-    if (r.alcance !== MC){ ads += adsOf(r)||0; if (r.ses == null) sesNull = true; else ses += r.ses; }
+    if (r.alcance !== MC){ ads += adsOf(r)||0; ordT += r.ord||0; if (r.ses == null) sesNull = true; else ses += r.ses; }
     if (r.av != null && !isNaN(r.av)){ const t = r.tiendas||1; avW += r.av*t; avT += t; }
   }
-  return {ord,gmv,md,burn: hasBurn ? burn : null,mdp: gmv ? md/gmv*100 : null, ads, ses: sesNull ? null : ses, av: avT ? avW/avT : null};
+  return {ord,gmv,md,burn: hasBurn ? burn : null,mdp: gmv ? md/gmv*100 : null, ads, ses: sesNull ? null : ses, cv: (!sesNull && ses) ? ordT/ses*100 : null, av: avT ? avW/avT : null};
 }
 function rowFor(s, id){ return rowsOf(s).find(r => r.id === id) || null; }
 const isPar = s => !!(state.meta[s] && state.meta[s].parcial);
@@ -341,11 +343,13 @@ function vSummary(T, P, A){
   const dO = pct(T.ord, P && P.ord), dM = pts(T.mdp, P && P.mdp);
   return h("div",{class:"card summary"},
     isPar(state.sel) ? V().curso + " (hasta el " + fDia(state.meta[state.sel].hasta) + ") tu cartera lleva " : V().esta, h("b",null,fN(T.ord)," órdenes"),
-    P ? [" (", dEl(dO), " vs ", isPar(state.sel) ? V().parL : V().antL, ")"] : "",
+    P ? [" vs ", h("b",null,fN(P.ord)), " ", isPar(state.sel) ? V().parL : V().antL, " (", fD(T.ord-P.ord), ", ", dEl(dO), ")"] : "",
     ", con ", h("b",null,fM(T.gmv)," USD de GMV"), " y un markdown de ", h("b",null,fP(T.mdp)),
     P ? [" (", dEl(dM,"pts",true), ")"] : "", ". Markdown total: ", h("b",null,fM(T.md)," USD"),
     P ? [" (", dEl(pct(T.md,P.md),"%",true), ")"] : "",
     T.burn != null ? ["; burn Rappi: ", h("b",null,fM(T.burn)," USD"), P && P.burn != null ? [" (", dEl(pct(T.burn,P.burn)), ")"] : ""] : "", ". ",
+    isPar(state.sel) ? "Tráfico y conversión se calculan al cerrar el periodo (el tráfico llega por semana). " :
+    T.ses != null ? ["Tráfico: ", h("b",null,fN(T.ses)," sesiones"), P && P.ses != null ? [" (", dEl(pct(T.ses,P.ses)), ")"] : "", " y conversión de ", h("b",null,fP(T.cv)), P && P.cv != null ? [" (", dEl(pts(T.cv,P.cv),"pts"), ")"] : "", ". "] : "",
     A.total ? [h("b",null, A.total + (A.total===1?" marca pide":" marcas piden")), " revisión."] : "Ninguna marca pide revisión."
   );
 }
@@ -353,9 +357,11 @@ function vKpis(){
   const par = isPar(state.sel), w = closedList(), i = par ? 0 : w.indexOf(state.sel), hist = w.slice(i, i+12).reverse();
   const TT = hist.map(totals), T = totals(state.sel), P = cmpTotals(state.sel);
   const vsTxt = " " + (par ? V().parC : "vs " + V().ant);
-  const k = (lb, v, d, key) => h("div",{class:"kpi"}, h("div",{class:"lb"},lb), h("div",{class:"v"},v), h("div",{class:"d"}, P ? [d, h("span",{class:"mut"},vsTxt)] : h("span",{class:"mut"},V().sinPrev)), spark(TT.map(t=>t&&t[key])));
+  const k = (lb, v, d, key, antes) => h("div",{class:"kpi"}, h("div",{class:"lb"},lb), h("div",{class:"v"},v), h("div",{class:"d"}, P ? [d, h("span",{class:"mut"},vsTxt)] : h("span",{class:"mut"},V().sinPrev)), P && antes != null ? h("div",{class:"d mut"},(par ? "Mismos días: " : "Antes: ") + antes) : null, spark(TT.map(t=>t&&t[key])));
   return h("div",{class:"kpis"},
-    k("Órdenes", fN(T.ord), dEl(pct(T.ord,P&&P.ord)), "ord"),
+    k("Órdenes", fN(T.ord), [dEl(pct(T.ord,P&&P.ord)), P ? h("span",{class:"mut"}," (" + fD(T.ord-P.ord) + ")") : null], "ord", P && fN(P.ord)),
+    k("Tráfico (sesiones)", par ? "—" : fN(T.ses), par ? h("span",{class:"mut"},"al cerrar el periodo") : dEl(pct(T.ses,P&&P.ses)), "ses", par ? null : P && fN(P.ses)),
+    k("Conversión (órd./sesión)", par ? "—" : fP(T.cv), par ? h("span",{class:"mut"},"al cerrar el periodo") : dEl(pts(T.cv,P&&P.cv),"pts"), "cv", par ? null : P && fP(P.cv)),
     k("GMV (USD)", fM(T.gmv), dEl(pct(T.gmv,P&&P.gmv)), "gmv"),
     k("Markdown (% del GMV)", fP(T.mdp), dEl(pts(T.mdp,P&&P.mdp),"pts",true), "mdp"),
     k("Markdown total (USD)", fM(T.md), dEl(pct(T.md,P&&P.md),"%",true), "md"),
@@ -382,13 +388,14 @@ function vDetail(){
         R.map(x => { const o = h("option",{value:x.id}, x.marca); if (x.id === id) o.selected = true; return o; })),
       h("span",{class:"mut",style:"font-size:13px"}, r.tiendas + (r.tiendas===1?" tienda tuya":" tiendas tuyas") + (mc ? " de " + r.cartera : "")), tagMC),
     h("div",{class:"cards4"},
-      card("Órdenes", fN(r.ord), dEl(pct(r.ord,pr&&pr.ord)), dEl(pct(r.ord, avg(prev3.map(x=>x.ord))))),
+      card("Órdenes", fN(r.ord), dEl(pct(r.ord,pr&&pr.ord)), dEl(pct(r.ord, avg(prev3.map(x=>x.ord)))), null, (par ? V().parCard : V().antCard) + fN(pr ? pr.ord : null)),
       card("Markdown %", fP(mdp(r)), dEl(pts(mdp(r),mdp(pr)),"pts",true), dEl(pts(mdp(r), avg(prev3.map(mdp))),"pts",true), null, (par ? V().parCard : V().antCard) + fP(mdp(pr))),
       card("Burn Rappi %", fP(bp(r)), dEl(pts(bp(r),bp(pr)),"pts"), dEl(pts(bp(r), avg(prev3.map(bp))),"pts"), null, (par ? V().parCard : V().antCard) + fP(bp(pr))),
       card("Markdown total (USD)", fM(r.md), dEl(pct(r.md,pr&&pr.md),"%",true), dEl(pct(r.md, avg(prev3.map(x=>x.md))),"%",true), null, (par ? V().parCard : V().antCard) + fM(pr&&pr.md)),
       card("Burn Rappi (USD)", fM(r.burn), dEl(pct(r.burn,pr&&pr.burn)), dEl(pct(r.burn, avg(prev3.map(x=>x.burn)))), null, (par ? V().parCard : V().antCard) + fM(pr ? pr.burn : null)),
       card("Availability", fP(r.av), dEl(pts(r.av,pr&&pr.av),"pts"), dEl(pts(r.av, avg(prev3.map(x=>x.av))),"pts")),
-      card("Sesiones", fN(r.ses), dEl(pct(r.ses,pr&&pr.ses)), dEl(pct(r.ses, avg(prev3.map(x=>x.ses)))), tagMC)),
+      card("Sesiones", fN(r.ses), dEl(pct(r.ses,pr&&pr.ses)), dEl(pct(r.ses, avg(prev3.map(x=>x.ses)))), tagMC, (par ? V().parCard : V().antCard) + fN(pr ? pr.ses : null)),
+      card("Conversión", par ? "—" : fP(cv(r)), par ? h("span",{class:"mut"},"al cerrar") : dEl(pts(cv(r),cv(pr)),"pts"), dEl(pts(cv(r), avg(prev3.map(cv))),"pts"), null, par ? null : V().antCard + fP(cv(pr)))),
     h("div",{class:"tw"}, h("table",null,
       h("thead",null,h("tr",null,[V().col,"Órdenes","Δ","GMV (USD)","Markdown","Δ pts","MD total (USD)","Δ","Burn Rappi (USD)","Burn %","Δ pts","Ads (MXN)","Availability","Δ pts","Sesiones","Δ","Impresiones","Clicks","CTR","Órd./sesión"].map(t=>h("th",null,t)))),
       h("tbody",null, hist.map(({s,r:x,p}) => h("tr",{class:s===state.sel?"hl":""},
@@ -424,14 +431,15 @@ function vAlerts(A){
       grp("Órdenes en caída (−25% o más)", A.caida, V().caida)));
 }
 const COLS = [
-  {k:"marca",t:"Marca",s:"txt"},{k:"tiendas",t:"Tiendas"},{k:"ord",t:"Órdenes"},{k:"dOrd",t:"Δ"},
+  {k:"marca",t:"Marca",s:"txt"},{k:"tiendas",t:"Tiendas"},{k:"ordPrev",t:"Órd. sem. ant."},{k:"ord",t:"Órdenes"},{k:"dOrdN",t:"Δ órd."},{k:"dOrd",t:"Δ %"},
   {k:"gmv",t:"GMV (USD)"},{k:"mdpPrev",t:"MD % sem. ant."},{k:"mdp",t:"MD % actual"},{k:"dMd",t:"Δ pts"},{k:"bpPrev",t:"Burn Rappi % sem. ant."},{k:"bp",t:"Burn Rappi % actual"},{k:"dBp",t:"Δ pts"},{k:"ads",t:"Ads (MXN)"},
-  {k:"av",t:"Availability"},{k:"dAv",t:"Δ pts"},{k:"ses",t:"Sesiones"},{k:"dSes",t:"Δ"}
+  {k:"av",t:"Availability"},{k:"dAv",t:"Δ pts"},{k:"sesPrev",t:"Sesiones sem. ant."},{k:"ses",t:"Sesiones"},{k:"dSes",t:"Δ %"},{k:"cvPrev",t:"Conv. sem. ant."},{k:"cv",t:"Conversión"},{k:"dCv",t:"Δ pts"}
 ];
-const MSORT = [["gmv","GMV"],["ord","Órdenes"],["dOrd","Cambio en órdenes"],["mdp","MD % actual"],["mdpPrev","MD % sem. ant."],["dMd","Cambio MD (pts)"],["bp","Burn Rappi % actual"],["bpPrev","Burn Rappi % sem. ant."],["dBp","Cambio burn (pts)"],["md","Markdown total (USD)"],["burn","Burn Rappi (USD)"],["ads","Ads"],["av","Availability"],["dAv","Cambio availability (pts)"],["ses","Sesiones"],["dSes","Cambio en sesiones"],["tiendas","Tiendas"],["marca","Nombre"]];
+const MSORT = [["gmv","GMV"],["ord","Órdenes"],["ordPrev","Órdenes sem. ant."],["dOrdN","Cambio en órdenes (núm.)"],["dOrd","Cambio en órdenes (%)"],["cv","Conversión"],["cvPrev","Conversión sem. ant."],["dCv","Cambio conversión (pts)"],["mdp","MD % actual"],["mdpPrev","MD % sem. ant."],["dMd","Cambio MD (pts)"],["bp","Burn Rappi % actual"],["bpPrev","Burn Rappi % sem. ant."],["dBp","Cambio burn (pts)"],["md","Markdown total (USD)"],["burn","Burn Rappi (USD)"],["ads","Ads"],["av","Availability"],["dAv","Cambio availability (pts)"],["ses","Sesiones"],["sesPrev","Sesiones sem. ant."],["dSes","Cambio en sesiones (%)"],["tiendas","Tiendas"],["marca","Nombre"]];
 function vTable(){
   const q = state.q.trim().toLowerCase();
-  let L = rowsOf(state.sel).map(r => { const pr = cmpRow(state.sel, r.id); return {r, marca:r.marca, tiendas:r.tiendas, ord:r.ord, dOrd:pct(r.ord,pr&&pr.ord), gmv:r.gmv, mdp:mdp(r), dMd:pts(mdp(r),mdp(pr)), mdpPrev:mdp(pr), bp:bp(r), bpPrev:bp(pr), dBp:pts(bp(r),bp(pr)), md:r.md, burn:r.burn, ads:adsOf(r), av:r.av, dAv:pts(r.av,pr&&pr.av), ses:r.ses, dSes:pct(r.ses,pr&&pr.ses)}; });
+  const PS = isPar(state.sel);
+  let L = rowsOf(state.sel).map(r => { const pr = cmpRow(state.sel, r.id); return {r, marca:r.marca, tiendas:r.tiendas, ord:r.ord, ordPrev:pr?pr.ord:null, dOrdN:pr?r.ord-pr.ord:null, dOrd:pct(r.ord,pr&&pr.ord), sesPrev:pr?(pr.ses ?? null):null, cv:PS?null:cv(r), cvPrev:PS?null:cv(pr), dCv:PS?null:pts(cv(r),cv(pr)), gmv:r.gmv, mdp:mdp(r), dMd:pts(mdp(r),mdp(pr)), mdpPrev:mdp(pr), bp:bp(r), bpPrev:bp(pr), dBp:pts(bp(r),bp(pr)), md:r.md, burn:r.burn, ads:adsOf(r), av:r.av, dAv:pts(r.av,pr&&pr.av), ses:r.ses, dSes:pct(r.ses,pr&&pr.ses)}; });
   if (q) L = L.filter(x => x.marca.toLowerCase().includes(q));
   const {k,d} = state.sort;
   L.sort((a,b) => { const A = a[k], B = b[k];
@@ -461,26 +469,28 @@ function vTable(){
           h("a",{class:"bl",onclick:()=>goto(x.r.id)}, x.marca),
           h("span",{class:"st"}, (mc ? x.tiendas + "/" + x.r.cartera : x.tiendas) + (x.tiendas===1?" tienda":" tiendas"))),
         h("div",{class:"mc-g"},
-          m("Órdenes", fN(x.ord), dEl(x.dOrd)),
+          m("Órdenes", fN(x.ord), [dEl(x.dOrd), h("span",{class:"mut"}," · antes " + fN(x.ordPrev))]),
           m("GMV (USD)", fM(x.gmv)),
           m("MD %", fP(x.mdp), [dEl(x.dMd,"pts",true), h("span",{class:"mut"}," · antes " + fP(x.mdpPrev))]),
           m("Burn Rappi %", fP(x.bp), [dEl(x.dBp,"pts"), h("span",{class:"mut"}," · antes " + fP(x.bpPrev))]),
           m("Ads (MXN)" + (mc ? " · marca" : ""), fM(x.ads)),
           m("Availability", fP(x.av), [x.av == null ? null : h("span",{class:"bar"},h("i",{class:x.av<state.avMin?"lo":"",style:"width:"+Math.max(0,Math.min(100,x.av))+"%"})), dEl(x.dAv,"pts")]),
-          m("Sesiones" + (mc ? " · marca" : ""), fN(x.ses), dEl(x.dSes)))); })),
+          m("Sesiones" + (mc ? " · marca" : ""), fN(x.ses), [dEl(x.dSes), h("span",{class:"mut"}," · antes " + fN(x.sesPrev))]),
+          m("Conversión", fP(x.cv), [dEl(x.dCv,"pts"), h("span",{class:"mut"}," · antes " + fP(x.cvPrev))]))); })),
     h("div",{class:"tw desktop-only"}, h("table",{id:"tabla"},
       h("thead",null,h("tr",null, COLS.map(c => h("th",{class:"s"+(state.sort.k===c.k?" on":""),"data-k":c.k,onclick:()=>sortBy(c.k)}, c.t.replace("sem. ant.", V().ant), h("span",{class:"ic"},ic(c)))))),
       h("tbody",null, L.map(x => { const mc = x.r.alcance === MC; return h("tr",{class:x.r.id===state.brand?"hl":""},
         h("td",null, h("a",{class:"bl",onclick:()=>goto(x.r.id)}, x.marca)),
         h("td",null, mc ? x.tiendas + "/" + x.r.cartera : x.tiendas),
-        h("td",null,fN(x.ord)), h("td",null,dEl(x.dOrd)), h("td",null,fM(x.gmv)),
+        h("td",{class:"mut"},fN(x.ordPrev)), h("td",null,fN(x.ord)), h("td",null,fD(x.dOrdN)), h("td",null,dEl(x.dOrd)), h("td",null,fM(x.gmv)),
         h("td",{class:"mut"},fP(x.mdpPrev)), h("td",null,fP(x.mdp)), h("td",null,dEl(x.dMd,"pts",true)),
         h("td",{class:"mut"},fP(x.bpPrev)), h("td",null,fP(x.bp)), h("td",null,dEl(x.dBp,"pts")),
         h("td",null,fM(x.ads), mc ? [" ",h("span",{class:"tag"},"marca completa")] : ""),
         h("td",null, x.av == null ? "—" : [h("span",{class:"bar"},h("i",{class:x.av<state.avMin?"lo":"",style:"width:"+Math.max(0,Math.min(100,x.av))+"%"})), fP(x.av)]),
-        h("td",null,dEl(x.dAv,"pts")), h("td",null,fN(x.ses), mc ? [" ",h("span",{class:"tag"},"marca")] : ""), h("td",null,dEl(x.dSes))); })))),
+        h("td",null,dEl(x.dAv,"pts")), h("td",{class:"mut"},fN(x.sesPrev)), h("td",null,fN(x.ses), mc ? [" ",h("span",{class:"tag"},"marca")] : ""), h("td",null,dEl(x.dSes)),
+        h("td",{class:"mut"},fP(x.cvPrev)), h("td",null,fP(x.cv)), h("td",null,dEl(x.dCv,"pts"))); })))),
     h("p",{class:"legend desktop-only"}, "Δ = cambio vs " + (isPar(state.sel) ? V().parL : V().antL) + ". ", "Toca un encabezado para ordenar de mayor a menor; tócalo otra vez para invertir. ↕ sin ordenar · ↓ mayor a menor · ↑ menor a mayor. Toca una marca para ver su detalle arriba."),
-    h("p",{class:"note"},"Ads y tráfico vienen a nivel marca. En marcas donde no llevas todas las tiendas (\"marca completa\") se muestran en su fila pero no se suman a tus totales. Availability del total es promedio ponderado por tiendas. Markdown total = todo el descuento (aliado + Rappi, USD); burn Rappi = la parte que paga Rappi (CRM spend, USD); la parte del aliado es la diferencia. Solo de tus tiendas. MD % y Burn % son sobre el GMV de la marca."));
+    h("p",{class:"note"},"Conversión = órdenes ÷ sesiones de la marca (no se calcula en marcas \"marca completa\"). El tráfico viene por semana: en la semana o mes en curso se compara cuando el periodo cierra. Ads y tráfico vienen a nivel marca. En marcas donde no llevas todas las tiendas (\"marca completa\") se muestran en su fila pero no se suman a tus totales. Availability del total es promedio ponderado por tiendas. Markdown total = todo el descuento (aliado + Rappi, USD); burn Rappi = la parte que paga Rappi (CRM spend, USD); la parte del aliado es la diferencia. Solo de tus tiendas. MD % y Burn % son sobre el GMV de la marca."));
 }
 function vLock(){
   let inp;
