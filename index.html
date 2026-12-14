@@ -369,6 +369,34 @@ function vKpis(){
     k("Ads " + (state.ads==="b"?"bruto":"neto") + " (MXN)", fM(T.ads), dEl(pct(T.ads,P&&P.ads)), "ads"),
     k("Availability", fP(T.av), dEl(pts(T.av,P&&P.av),"pts"), "av"));
 }
+function vFuertes(id, mc){
+  const S = SETS.sem, DL = ["Lunes","Martes","Miércoles","Jueves","Viernes","Sábado","Domingo"];
+  const wk = Object.keys(S.weeks).filter(s => !(S.meta[s] && S.meta[s].parcial)).sort().reverse().slice(0, state.fw || 8);
+  const od = wk.map(s => (S.weeks[s].find(r => r.id === id) || {}).od).filter(a => Array.isArray(a) && a.length === 7);
+  if (!od.length) return null;
+  const sum = [0,0,0,0,0,0,0], best = [0,0,0,0,0,0,0];
+  od.forEach(a => a.forEach((v,i) => { sum[i] += v; best[i] = Math.max(best[i], v); }));
+  const tot = sum.reduce((a,b)=>a+b,0); if (!tot) return null;
+  const avgD = sum.map(v => v / od.length), mx = Math.max(...avgD);
+  const rank = avgD.map((v,i)=>i).sort((a,b)=>avgD[b]-avgD[a]);
+  const top2 = rank.slice(0,2), low = rank[6];
+  const sh = i => sum[i] / tot * 100;
+  const fin = wk[od.length-1], ini = wk[0];
+  const rng = (()=>{ const a = new Date(fin+"T12:00:00"), b = new Date(ini+"T12:00:00"); b.setDate(b.getDate()+6); return a.getDate()+" "+MESES[a.getMonth()]+" – "+b.getDate()+" "+MESES[b.getMonth()]; })();
+  return h("div",{style:"margin:14px 0"},
+    h("div",{class:"row",style:"justify-content:space-between;margin-bottom:6px"},
+      h("h3",{style:"font-size:15px;margin:0"},"Días más fuertes"),
+      h("div",{class:"seg",role:"group","aria-label":"Semanas a considerar"}, [4,8].map(n => h("button",{class:(state.fw||8)===n?"on":"",onclick:()=>{state.fw=n;render();}}, "Últimas " + n + " sem.")))),
+    h("div",{class:"note",style:"margin:0 0 8px"}, "Promedio de órdenes por día de la semana, " + od.length + " semanas cerradas (" + rng + "). ",
+      h("b",null, DL[top2[0]] + " y " + DL[top2[1]]), " concentran el " + nf1.format(sh(top2[0]) + sh(top2[1])) + "% de sus órdenes; el más flojo es el ", h("b",null, DL[low].toLowerCase()), " (" + nf1.format(sh(low)) + "%)."),
+    h("div",{class:"tw"}, h("table",null,
+      h("thead",null,h("tr",null,["Día","","Prom. órdenes","% de la semana","Mejor día","Lugar"].map(t=>h("th",null,t)))),
+      h("tbody",null, DL.map((d,i) => h("tr",{class: top2.includes(i) ? "hl" : ""},
+        h("td",null, top2.includes(i) ? h("b",null,d) : d),
+        h("td",{style:"width:40%;min-width:90px"}, h("span",{class:"bar",style:"width:100%;margin:0"}, h("i",{style:"width:"+(avgD[i]/mx*100).toFixed(1)+"%;background:var(--acc)"}))),
+        h("td",null, nf1.format(avgD[i])), h("td",null, nf1.format(sh(i)) + "%"), h("td",{class:"mut"}, fN(best[i])),
+        h("td",null, (rank.indexOf(i)+1) + "°", top2.includes(i) ? [" ", h("span",{class:"tag"},"fuerte")] : i === low ? [" ", h("span",{class:"tag",style:"background:var(--soft);color:var(--muted)"},"flojo")] : "")))))));
+}
 function vDetail(){
   const R = rowsOf(state.sel).slice().sort((a,b)=>a.marca.localeCompare(b.marca,"es"));
   const id = state.brand, r = rowFor(state.sel, id); if (!r) return null;
@@ -411,6 +439,7 @@ function vDetail(){
       card("Burn Rappi (USD)", fM(r.burn), dEl(pct(r.burn,pr&&pr.burn)), dEl(pct(r.burn, avg(prev3.map(x=>x.burn)))), null, (par ? V().parCard : V().antCard) + fM(pr ? pr.burn : null)),
       card("Availability", fP(r.av), dEl(pts(r.av,pr&&pr.av),"pts"), dEl(pts(r.av, avg(prev3.map(x=>x.av))),"pts"))),
     vDias,
+    vFuertes(id, mc),
     h("div",{class:"tw"}, h("table",null,
       h("thead",null,h("tr",null,[V().col,"Órdenes","Δ","GMV (USD)","Markdown","Δ pts","MD total (USD)","Δ","Burn Rappi (USD)","Burn %","Δ pts","Ads (MXN)","Availability","Δ pts","Sesiones","Δ","Impresiones","Clicks","CTR","Órd./sesión"].map(t=>h("th",null,t)))),
       h("tbody",null, hist.map(({s,r:x,p}) => h("tr",{class:s===state.sel?"hl":""},
