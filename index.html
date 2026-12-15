@@ -476,10 +476,11 @@ function vAlerts(A){
 }
 const COLS = [
   {k:"marca",t:"Marca",s:"txt"},{k:"tiendas",t:"Tiendas"},{k:"ordPrev",t:"Órd. sem. ant."},{k:"ord",t:"Órdenes"},{k:"dOrdN",t:"Δ órd."},{k:"dOrd",t:"Δ %"},
+  {k:"sesPrev",t:"Tráfico SS sem. ant."},{k:"ses",t:"Tráfico SS"},{k:"dSes",t:"Δ SS %"},{k:"cvPrev",t:"CVR % sem. ant."},{k:"cv",t:"CVR %"},{k:"dCv",t:"Δ CVR pts"},
   {k:"gmv",t:"GMV (USD)"},{k:"mdpPrev",t:"MD % sem. ant."},{k:"mdp",t:"MD % actual"},{k:"dMd",t:"Δ pts"},{k:"bpPrev",t:"Burn Rappi % sem. ant."},{k:"bp",t:"Burn Rappi % actual"},{k:"dBp",t:"Δ pts"},{k:"ads",t:"Ads (MXN)"},
-  {k:"av",t:"Availability"},{k:"dAv",t:"Δ pts"},{k:"sesPrev",t:"Sesiones sem. ant."},{k:"ses",t:"Sesiones"},{k:"dSes",t:"Δ %"},{k:"cvPrev",t:"Conv. sem. ant."},{k:"cv",t:"Conversión"},{k:"dCv",t:"Δ pts"}
+  {k:"av",t:"Availability"},{k:"dAv",t:"Δ pts"}
 ];
-const MSORT = [["gmv","GMV"],["ord","Órdenes"],["ordPrev","Órdenes sem. ant."],["dOrdN","Cambio en órdenes (núm.)"],["dOrd","Cambio en órdenes (%)"],["cv","Conversión"],["cvPrev","Conversión sem. ant."],["dCv","Cambio conversión (pts)"],["mdp","MD % actual"],["mdpPrev","MD % sem. ant."],["dMd","Cambio MD (pts)"],["bp","Burn Rappi % actual"],["bpPrev","Burn Rappi % sem. ant."],["dBp","Cambio burn (pts)"],["md","Markdown total (USD)"],["burn","Burn Rappi (USD)"],["ads","Ads"],["av","Availability"],["dAv","Cambio availability (pts)"],["ses","Sesiones"],["sesPrev","Sesiones sem. ant."],["dSes","Cambio en sesiones (%)"],["tiendas","Tiendas"],["marca","Nombre"]];
+const MSORT = [["gmv","GMV"],["ord","Órdenes"],["ordPrev","Órdenes sem. ant."],["dOrdN","Cambio en órdenes (núm.)"],["dOrd","Cambio en órdenes (%)"],["ses","Tráfico SS"],["sesPrev","Tráfico SS sem. ant."],["dSes","Cambio tráfico SS (%)"],["cv","CVR %"],["cvPrev","CVR % sem. ant."],["dCv","Cambio CVR (pts)"],["mdp","MD % actual"],["mdpPrev","MD % sem. ant."],["dMd","Cambio MD (pts)"],["bp","Burn Rappi % actual"],["bpPrev","Burn Rappi % sem. ant."],["dBp","Cambio burn (pts)"],["md","Markdown total (USD)"],["burn","Burn Rappi (USD)"],["ads","Ads"],["av","Availability"],["dAv","Cambio availability (pts)"],["tiendas","Tiendas"],["marca","Nombre"]];
 function vTable(){
   const q = state.q.trim().toLowerCase();
   const PS = isPar(state.sel);
@@ -514,27 +515,29 @@ function vTable(){
           h("span",{class:"st"}, (mc ? x.tiendas + "/" + x.r.cartera : x.tiendas) + (x.tiendas===1?" tienda":" tiendas"))),
         h("div",{class:"mc-g"},
           m("Órdenes", fN(x.ord), [dEl(x.dOrd), h("span",{class:"mut"}," · antes " + fN(x.ordPrev))]),
+          m("Tráfico SS" + (mc ? " · marca" : ""), fN(x.ses), [dEl(x.dSes), h("span",{class:"mut"}," · antes " + fN(x.sesPrev))]),
+          m("CVR %", fP(x.cv), [dEl(x.dCv,"pts"), h("span",{class:"mut"}," · antes " + fP(x.cvPrev))]),
           m("GMV (USD)", fM(x.gmv)),
           m("MD %", fP(x.mdp), [dEl(x.dMd,"pts",true), h("span",{class:"mut"}," · antes " + fP(x.mdpPrev))]),
           m("Burn Rappi %", fP(x.bp), [dEl(x.dBp,"pts"), h("span",{class:"mut"}," · antes " + fP(x.bpPrev))]),
           m("Ads (MXN)" + (mc ? " · marca" : ""), fM(x.ads)),
-          m("Availability", fP(x.av), [x.av == null ? null : h("span",{class:"bar"},h("i",{class:x.av<state.avMin?"lo":"",style:"width:"+Math.max(0,Math.min(100,x.av))+"%"})), dEl(x.dAv,"pts")]),
-          m("Sesiones" + (mc ? " · marca" : ""), fN(x.ses), [dEl(x.dSes), h("span",{class:"mut"}," · antes " + fN(x.sesPrev))]),
-          m("Conversión", fP(x.cv), [dEl(x.dCv,"pts"), h("span",{class:"mut"}," · antes " + fP(x.cvPrev))]))); })),
+          m("Availability", fP(x.av), [x.av == null ? null : h("span",{class:"bar"},h("i",{class:x.av<state.avMin?"lo":"",style:"width:"+Math.max(0,Math.min(100,x.av))+"%"})), dEl(x.dAv,"pts")]))); })),
     h("div",{class:"tw desktop-only"}, h("table",{id:"tabla"},
       h("thead",null,h("tr",null, COLS.map(c => h("th",{class:"s"+(state.sort.k===c.k?" on":""),"data-k":c.k,onclick:()=>sortBy(c.k)}, c.t.replace("sem. ant.", V().ant), h("span",{class:"ic"},ic(c)))))),
       h("tbody",null, L.map(x => { const mc = x.r.alcance === MC; return h("tr",{class:x.r.id===state.brand?"hl":""},
         h("td",null, h("a",{class:"bl",onclick:()=>goto(x.r.id)}, x.marca)),
         h("td",null, mc ? x.tiendas + "/" + x.r.cartera : x.tiendas),
-        h("td",{class:"mut"},fN(x.ordPrev)), h("td",null,fN(x.ord)), h("td",null,fD(x.dOrdN)), h("td",null,dEl(x.dOrd)), h("td",null,fM(x.gmv)),
+        h("td",{class:"mut"},fN(x.ordPrev)), h("td",null,fN(x.ord)), h("td",null,fD(x.dOrdN)), h("td",null,dEl(x.dOrd)),
+        h("td",{class:"mut"},fN(x.sesPrev)), h("td",null,fN(x.ses), mc ? [" ",h("span",{class:"tag"},"marca")] : ""), h("td",null,dEl(x.dSes)),
+        h("td",{class:"mut"},fP(x.cvPrev)), h("td",null,fP(x.cv)), h("td",null,dEl(x.dCv,"pts")),
+        h("td",null,fM(x.gmv)),
         h("td",{class:"mut"},fP(x.mdpPrev)), h("td",null,fP(x.mdp)), h("td",null,dEl(x.dMd,"pts",true)),
         h("td",{class:"mut"},fP(x.bpPrev)), h("td",null,fP(x.bp)), h("td",null,dEl(x.dBp,"pts")),
         h("td",null,fM(x.ads), mc ? [" ",h("span",{class:"tag"},"marca completa")] : ""),
         h("td",null, x.av == null ? "—" : [h("span",{class:"bar"},h("i",{class:x.av<state.avMin?"lo":"",style:"width:"+Math.max(0,Math.min(100,x.av))+"%"})), fP(x.av)]),
-        h("td",null,dEl(x.dAv,"pts")), h("td",{class:"mut"},fN(x.sesPrev)), h("td",null,fN(x.ses), mc ? [" ",h("span",{class:"tag"},"marca")] : ""), h("td",null,dEl(x.dSes)),
-        h("td",{class:"mut"},fP(x.cvPrev)), h("td",null,fP(x.cv)), h("td",null,dEl(x.dCv,"pts"))); })))),
+        h("td",null,dEl(x.dAv,"pts"))); })))),
     h("p",{class:"legend desktop-only"}, "Δ = cambio vs " + (isPar(state.sel) ? V().parL : V().antL) + ". ", "Toca un encabezado para ordenar de mayor a menor; tócalo otra vez para invertir. ↕ sin ordenar · ↓ mayor a menor · ↑ menor a mayor. Toca una marca para ver su detalle arriba."),
-    h("p",{class:"note"},"Conversión = órdenes ÷ sesiones de la marca (no se calcula en marcas \"marca completa\"). El tráfico viene por semana: en la semana o mes en curso se compara cuando el periodo cierra. Ads y tráfico vienen a nivel marca. En marcas donde no llevas todas las tiendas (\"marca completa\") se muestran en su fila pero no se suman a tus totales. Availability del total es promedio ponderado por tiendas. Markdown total = todo el descuento (aliado + Rappi, USD); burn Rappi = la parte que paga Rappi (CRM spend, USD); la parte del aliado es la diferencia. Solo de tus tiendas. MD % y Burn % son sobre el GMV de la marca."));
+    h("p",{class:"note"},"Tráfico SS = sesiones de la marca. CVR = órdenes ÷ sesiones de la marca (no se calcula en marcas \"marca completa\"). El tráfico viene por semana: en la semana o mes en curso se compara cuando el periodo cierra. Ads y tráfico vienen a nivel marca. En marcas donde no llevas todas las tiendas (\"marca completa\") se muestran en su fila pero no se suman a tus totales. Availability del total es promedio ponderado por tiendas. Markdown total = todo el descuento (aliado + Rappi, USD); burn Rappi = la parte que paga Rappi (CRM spend, USD); la parte del aliado es la diferencia. Solo de tus tiendas. MD % y Burn % son sobre el GMV de la marca."));
 }
 function vLock(){
   let inp;
